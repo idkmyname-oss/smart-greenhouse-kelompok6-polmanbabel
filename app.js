@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js?v=20261201d';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201d';
+import { SceneManager } from './three-scenes.js?v=20261201e';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201e';
 
 const GH_VER = '20261201';
 try {
@@ -503,13 +503,17 @@ const Ask = {
 
 const Control = {
   async send(path, value, label, pendingKey, pendingVal) {
-    Toast.show(`Mengirim perintah: ${label}…`);
+    Store.setPending(pendingKey, pendingVal);
     try {
       await Link.put(path, value);
-      Store.setPending(pendingKey, pendingVal);
-      Store.note('cmd', `Perintah dikirim: ${label} (menunggu konfirmasi ESP32-C3)`);
+      Store.note('cmd', `Perintah: ${label}`);
       return true;
     } catch (e) {
+      if (Store.pending[pendingKey]) {
+        clearTimeout(Store.pending[pendingKey].timer);
+        delete Store.pending[pendingKey];
+        Store.emit();
+      }
       Toast.show(e.name === 'AbortError' ? 'Waktu habis, perintah tidak terkirim' : e.message || 'Perintah gagal', 'err');
       Store.note('warn', `Gagal mengirim: ${label}`);
       return false;
@@ -530,18 +534,9 @@ const Control = {
       const switched = await this.send('mode/controlMode', 'MANUAL', 'Mode MANUAL', 'mode', 'MANUAL');
       if (!switched) return;
     }
-    if (key === 'pump' && value) {
-      const ok = await Ask.open(
-        'Nyalakan pompa secara manual?',
-        'Pompa akan menyala mengabaikan ambang kelembapan tanah sampai dimatikan atau kembali ke AUTO.',
-        'Nyalakan Pompa'
-      );
-      if (!ok) return;
-    }
     const names = { pump: 'Pompa', fan: 'Kipas', lamp: 'Lampu', servo: 'Ventilasi' };
     const label = `${names[key]} ${key === 'servo' ? (value ? 'buka (90°)' : 'tutup (0°)') : value ? 'ON' : 'OFF'}`;
-    const nextCmd = { ...Store.confirmedAct(), ...Store.commands(), [key]: value };
-    await this.send('commands', nextCmd, label, key, value);
+    await this.send(`commands/${key}`, !!value, label, key, !!value);
   },
 };
 
@@ -1779,16 +1774,17 @@ const App = {
 
     DEVICES_LIST.forEach((d) => {
       const confirmed = d.key in a ? !!a[d.key] : null;
-      const txt = confirmed === null ? '—' : confirmed ? d.verbOn : d.verbOff;
+      const pend = Store.pending[d.key];
+      const shown = pend ? !!pend.value : confirmed;
+      const txt = shown === null ? '—' : shown ? d.verbOn : d.verbOff;
       $$(`[data-a="${d.key}"], [data-st="${d.key}"]`).forEach((n) => {
         n.textContent = txt;
       });
-      const pend = Store.pending[d.key];
       $$(`[data-pend="${d.key}"]`).forEach((n) => {
-        n.textContent = pend ? `Menunggu konfirmasi → ${pend.value ? 'ON' : 'OFF'}…` : '';
+        n.textContent = pend ? 'Sinkron…' : '';
       });
       $$(`[data-dev="${d.key}"]`).forEach((sw) => {
-        sw.setAttribute('aria-checked', String(!!confirmed));
+        sw.setAttribute('aria-checked', String(!!shown));
         sw.dataset.pending = String(!!pend);
         sw.disabled = !online || Store.link !== 'open';
       });
