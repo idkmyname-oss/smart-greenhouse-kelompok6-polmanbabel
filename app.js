@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js?v=20261201';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201';
+import { SceneManager } from './three-scenes.js?v=20261201b';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201b';
 
 const GH_VER = '20261201';
 try {
@@ -274,6 +274,8 @@ const Link = {
     });
     es.onerror = () => {
       if (this.es !== es) return;
+      clearInterval(this.watchdog);
+      this.watchdog = null;
       es.close();
       this.es = null;
       if (Store.link === 'open') Store.note('warn', 'Koneksi terputus, menyambung ulang');
@@ -1518,6 +1520,11 @@ const App = {
       SceneManager.mount(mountEl, route.scene);
     } else {
       SceneManager.unmount();
+    }
+
+    if (route.id !== 'circuit' && this.circuitTour.active) {
+      this.circuitTour.active = false;
+      this.tourStepInfo = null;
     }
 
     if (route.id === 'overview') {

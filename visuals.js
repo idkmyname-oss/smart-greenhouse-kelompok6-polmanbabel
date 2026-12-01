@@ -42,7 +42,7 @@ export function drawLineChart(canvas, tipEl, points, activeKeys, hoverIdx, progr
   const t0 = points[0].t;
   const t1 = singlePoint ? t0 + 1000 : points[points.length - 1].t;
   const spanT = Math.max(1, t1 - t0);
-  const X = (t) => pad.l + ((t - t0) / spanT) * (W - pad.l - pad.r);
+  const X = (t) => (singlePoint ? (pad.l + W - pad.r) / 2 : pad.l + ((t - t0) / spanT) * (W - pad.l - pad.r));
 
   const vals = points.flatMap((p) => activeKeys.map((k) => p[k]).filter((v) => typeof v === 'number' && Number.isFinite(v)));
   if (!vals.length) {
@@ -92,7 +92,7 @@ export function drawLineChart(canvas, tipEl, points, activeKeys, hoverIdx, progr
     for (let i = 0; i <= maxIdx; i++) {
       const p = points[i];
       if (typeof p[k] === 'number' && Number.isFinite(p[k])) {
-        validPts.push({ x: singlePoint ? W - pad.r - 12 : X(p.t), y: Y(p[k]), v: p[k] });
+        validPts.push({ x: X(p.t), y: Y(p[k]), v: p[k] });
       }
     }
     if (!validPts.length) return;

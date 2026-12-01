@@ -2163,6 +2163,15 @@ svg {
   text-transform: uppercase;
 }
 
+@media (max-width: 640px) {
+  .tour-hud-card {
+    bottom: 76px;
+    left: 10px;
+    padding: 10px 12px;
+    max-width: calc(100% - 20px);
+  }
+}
+
 [data-motion="off"] *,
 [data-motion="off"] *::before,
 [data-motion="off"] *::after {
