@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js?v=20261201b';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201b';
+import { SceneManager } from './three-scenes.js?v=20261201c';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201c';
 
 const GH_VER = '20261201';
 try {
@@ -156,9 +156,12 @@ const Store = {
     const conn = this.g.connection || {};
     const okConn = conn.esp32Status === 'online' || conn.esp32Status === 'provisioning';
     if (!okConn) return 'offline';
-    if (this.lastPacketAt > 0 && Date.now() - this.lastPacketAt < 20000) return 'online';
+    if (this.lastPacketAt > 0 && Date.now() - this.lastPacketAt < 6500) return 'online';
     const ts = this.g.timestamp?.updatedAt;
-    if (typeof ts === 'number' && Math.abs(Date.now() / 1000 - ts) < 25) return 'online';
+    if (typeof ts === 'number') {
+      const diff = Date.now() / 1000 - ts;
+      if (diff >= -5 && diff < 7) return 'online';
+    }
     return 'offline';
   },
   online() {
@@ -354,9 +357,17 @@ const Track = {
     const ts = Store.g.timestamp?.updatedAt;
     const now = Date.now();
 
-    if (typeof ts === 'number' && ts !== Store.lastRemoteTs) {
-      Store.lastRemoteTs = ts;
-      Store.lastPacketAt = now;
+    if (typeof ts === 'number') {
+      if (Store.lastRemoteTs === null) {
+        Store.lastRemoteTs = ts;
+        const diff = now / 1000 - ts;
+        if (diff >= -5 && diff < 7) {
+          Store.lastPacketAt = now;
+        }
+      } else if (ts > Store.lastRemoteTs) {
+        Store.lastRemoteTs = ts;
+        Store.lastPacketAt = now;
+      }
     }
 
     const oq = Store.g.offlineQueue;
