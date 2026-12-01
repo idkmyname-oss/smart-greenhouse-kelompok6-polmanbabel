@@ -1,5 +1,5 @@
-import { SceneManager } from './three-scenes.js?v=20261201c';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201c';
+import { SceneManager } from './three-scenes.js?v=20261201d';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201d';
 
 const GH_VER = '20261201';
 try {
@@ -106,6 +106,7 @@ const Store = {
   onlineSince: null,
   lastPacketAt: 0,
   lastRemoteTs: null,
+  lastSeq: null,
   lastOfflineQueueId: null,
   offlineSyncedCount: safeLoad('gh.offSync', 0),
   pending: {},
@@ -156,7 +157,7 @@ const Store = {
     const conn = this.g.connection || {};
     const okConn = conn.esp32Status === 'online' || conn.esp32Status === 'provisioning';
     if (!okConn) return 'offline';
-    if (this.lastPacketAt > 0 && Date.now() - this.lastPacketAt < 6500) return 'online';
+    if (this.lastPacketAt > 0 && Date.now() - this.lastPacketAt < 10000) return 'online';
     const ts = this.g.timestamp?.updatedAt;
     if (typeof ts === 'number') {
       const diff = Date.now() / 1000 - ts;
@@ -207,8 +208,10 @@ const Link = {
   es: null,
   timer: null,
   watchdog: null,
+  pollTimer: null,
   lastEventAt: 0,
   tries: 0,
+  hasLoggedOpen: false,
   base() {
     return (Store.cfg.url || '').replace(/\/+$/, '');
   },
@@ -219,6 +222,7 @@ const Link = {
     return /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/?$/i.test((url || '').trim());
   },
   set(s) {
+    if (Store.link === s) return;
     Store.link = s;
     Store.emit();
   },
@@ -232,6 +236,8 @@ const Link = {
       if (r.ok) {
         const data = await r.json();
         this.lastEventAt = Date.now();
+        this.tries = 0;
+        if (Store.link !== 'open') this.set('open');
         this.apply({ path: '/', data }, false);
       }
     } catch {}
@@ -239,17 +245,17 @@ const Link = {
   recover() {
     if (!this.check(Store.cfg.url) || Store.cfg.disconnected) return;
     this.snapshot();
-    if (!this.es || this.es.readyState !== 1 || Date.now() - this.lastEventAt > 20000) {
-      this.start();
+    if (!this.es || this.es.readyState !== 1) {
+      this.start(true);
     }
   },
-  start() {
+  start(silent = false) {
     this.stop();
     if (!this.check(Store.cfg.url)) {
       this.set('idle');
       return;
     }
-    this.set('wait');
+    if (!silent && Store.link !== 'open') this.set('wait');
     this.lastEventAt = Date.now();
     const es = new EventSource(`${this.base()}/greenhouse.json${this.query()}`);
     this.es = es;
@@ -257,7 +263,10 @@ const Link = {
       this.tries = 0;
       this.lastEventAt = Date.now();
       this.set('open');
-      Store.note('info', 'Database terhubung');
+      if (!this.hasLoggedOpen) {
+        this.hasLoggedOpen = true;
+        Store.note('conn', 'Database terhubung');
+      }
     };
     es.addEventListener('put', (e) => {
       this.lastEventAt = Date.now();
@@ -277,30 +286,38 @@ const Link = {
     });
     es.onerror = () => {
       if (this.es !== es) return;
-      clearInterval(this.watchdog);
-      this.watchdog = null;
       es.close();
       this.es = null;
-      if (Store.link === 'open') Store.note('warn', 'Koneksi terputus, menyambung ulang');
-      this.set('error');
-      this.tries = Math.min(this.tries + 1, 4);
+      this.tries = Math.min(this.tries + 1, 5);
+      if (this.tries >= 3) {
+        if (Store.link === 'open') Store.note('warn', 'Koneksi database terputus, menyambung ulang');
+        this.set('error');
+      }
+      clearTimeout(this.timer);
       this.timer = setTimeout(() => {
         this.snapshot();
-        this.start();
-      }, Math.min(6000, 1000 * this.tries));
+        this.start(true);
+      }, Math.min(5000, 900 * this.tries));
     };
+    this.pollTimer = setInterval(() => {
+      if (document.hidden || !navigator.onLine) return;
+      if (Date.now() - this.lastEventAt >= 2600) {
+        this.snapshot();
+      }
+    }, 2500);
     this.watchdog = setInterval(() => {
       if (document.hidden || !navigator.onLine) return;
-      if (!this.es || this.es.readyState === 2 || Date.now() - this.lastEventAt > 36000) {
-        this.snapshot();
-        this.start();
+      if (!this.es || this.es.readyState === 2 || Date.now() - this.lastEventAt > 45000) {
+        this.start(true);
       }
-    }, 12000);
+    }, 15000);
   },
   stop() {
     clearTimeout(this.timer);
     clearInterval(this.watchdog);
+    clearInterval(this.pollTimer);
     this.watchdog = null;
+    this.pollTimer = null;
     if (this.es) {
       this.es.close();
       this.es = null;
@@ -355,7 +372,17 @@ const Track = {
   after() {
     const s = Store.sensors();
     const ts = Store.g.timestamp?.updatedAt;
+    const seq = Store.g.timestamp?.seq;
     const now = Date.now();
+
+    if (typeof seq === 'number') {
+      if (Store.lastSeq === null) {
+        Store.lastSeq = seq;
+      } else if (seq !== Store.lastSeq) {
+        Store.lastSeq = seq;
+        Store.lastPacketAt = now;
+      }
+    }
 
     if (typeof ts === 'number') {
       if (Store.lastRemoteTs === null) {
