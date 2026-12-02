@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#08090b">
+<meta name="description" content="Dashboard monitoring dan kontrol Smart Greenhouse IoT ESP32-C3 real-time Kelompok 6 POLMAN BABEL — pantau suhu, kelembapan udara, kelembapan tanah, cahaya, tangki air, dan visualisasi 3D.">
 <title>Smart Greenhouse — Kelompok 6 POLMAN BABEL</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%2374c698' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='28' height='28' rx='7' fill='%2308090b' stroke='none'/%3E%3Cpath d='M14 4 5 11v13h18V11L14 4Z'/%3E%3Cpath d='M14 24V13M14 16c0-3 2.2-4.5 4.5-4.5 0 3-1.5 4.5-4.5 4.5Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261201e">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700&display=optional" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@600;700&display=optional"></noscript>
+<link rel="stylesheet" href="styles.css?v=20261202a">
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('gh.prefs')||'{}');var t=p.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');var r=matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.theme=t;document.documentElement.dataset.motion=(p.motion===false||r)?'off':'on';document.documentElement.dataset.dock=p.dock||'bottom';document.documentElement.dataset.quality=p.quality||'high';}catch(e){}})()
 </script>
@@ -19,8 +23,7 @@
   }
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
-<script type="module" src="app.js?v=20261201e"></script></script></script></script></script></script>
+<script type="module" src="app.js?v=20261202a"></script>
 </head>
 <body>
 <div class="ambient-grid" aria-hidden="true"></div>
@@ -39,26 +42,26 @@
   </button>
   <div class="topbar-center" id="routeCrumb">
     <span class="crumb-index" id="crumbIdx">01</span>
-    <span class="crumb-sep">/</span>
+    <span class="crumb-sep" aria-hidden="true">/</span>
     <span class="crumb-name" id="crumbName">RINGKASAN</span>
   </div>
   <div class="topbar-actions">
     <button class="status-pill" id="linkPill" type="button" data-go="settings">
-      <span class="pulse-dot"></span>
-      <span class="pill-label">Belum terhubung</span>
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span class="pill-label">Offline</span>
     </button>
     <button class="icon-btn" id="dockBtn" type="button" aria-label="Pindahkan posisi navigasi" title="Pindah navigasi atas/bawah">
-      <svg viewBox="0 0 24 24"><path d="M7 14l5-5 5 5M7 20h10"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14l5-5 5 5M7 20h10"/></svg>
     </button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Ganti tema gelap atau terang" title="Ganti tema">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>
     </button>
   </div>
 </header>
 
 <div class="swipe-hint" id="swipeHint" aria-hidden="true"></div>
 
-<main id="stageRoot" class="stage-root" aria-live="polite"></main>
+<main id="stageRoot" class="stage-root" aria-live="polite" style="min-height:100vh"></main>
 
 <nav class="dock-shell" id="dockShell" aria-label="Navigasi utama">
   <div class="dock-drawer" id="dockDrawer" aria-hidden="true"></div>
@@ -68,7 +71,7 @@
       <span class="dock-indicator" id="dockIndicator" aria-hidden="true"></span>
     </div>
     <button class="dock-expand" id="dockExpand" type="button" aria-expanded="false" aria-label="Tampilkan semua halaman" title="Semua halaman">
-      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
   </div>
 </nav>
@@ -78,7 +81,7 @@
 <dialog class="modal-dlg" id="dlg">
   <form method="dialog" class="modal-form">
     <span class="modal-eyebrow">KONFIRMASI SISTEM</span>
-    <h3 id="dlgT"></h3>
+    <h2 id="dlgT"></h2>
     <p id="dlgP"></p>
     <div class="modal-actions">
       <button value="no" class="btn-ghost" type="submit">Batal</button>

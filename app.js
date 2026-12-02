@@ -1,7 +1,96 @@
-import { SceneManager } from './three-scenes.js?v=20261201e';
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261201e';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261202a';
 
-const GH_VER = '20261201';
+const SceneManager = (() => {
+  let mod = null;
+  let loading = null;
+  let pendingMain = null;
+  const pendingAux = {};
+  const stateData = { temperature: -99, humidity: -99, soilMoisture: -1, light: -1, waterLevel: -1, pump: false, fan: false, lamp: false, servo: false, servoAngle: -1, connStatus: 'offline', simCircuit: null };
+  let unlocked = false;
+
+  const ensureLoaded = () => {
+    if (mod) return Promise.resolve(mod);
+    if (!loading) {
+      loading = import('./three-scenes.js?v=20261202a').then((m) => {
+        mod = m.SceneManager;
+        mod.setData(stateData);
+        if (pendingMain && pendingMain.container?.isConnected) {
+          mod.mount(pendingMain.container, pendingMain.type);
+        }
+        Object.entries(pendingAux).forEach(([slot, item]) => {
+          if (item && item.container?.isConnected) mod.mountAux(slot, item.container, item.type);
+        });
+        return mod;
+      }).catch(() => null);
+    }
+    return loading;
+  };
+
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
+    ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach((ev) => window.removeEventListener(ev, unlock, { passive: true }));
+    if (pendingMain || Object.keys(pendingAux).length) ensureLoaded();
+  };
+
+  ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach((ev) => window.addEventListener(ev, unlock, { passive: true, once: true }));
+  window.addEventListener('load', () => {
+    const goIdle = () => setTimeout(unlock, 3800);
+    if ('requestIdleCallback' in window) requestIdleCallback(goIdle, { timeout: 4500 });
+    else goIdle();
+  }, { once: true });
+
+  return {
+    stateData,
+    setData(d) {
+      Object.assign(stateData, d);
+      if (mod) mod.setData(d);
+    },
+    mount(container, type) {
+      pendingMain = container ? { container, type } : null;
+      if (mod) mod.mount(container, type);
+      else if (unlocked && container) ensureLoaded();
+    },
+    mountAux(slot, container, type) {
+      pendingAux[slot] = container ? { container, type } : null;
+      if (mod) mod.mountAux(slot, container, type);
+      else if (unlocked && container) ensureLoaded();
+    },
+    unmount() {
+      pendingMain = null;
+      if (mod) mod.unmount();
+    },
+    unmountAux(slot) {
+      delete pendingAux[slot];
+      if (mod) mod.unmountAux(slot);
+    },
+    focus(preset) {
+      if (mod) mod.focus(preset);
+    },
+    focusAux(slot, preset) {
+      if (mod) mod.focusAux(slot, preset);
+    },
+    refreshTheme() {
+      if (mod) mod.refreshTheme();
+    },
+    wake() {
+      unlock();
+      return ensureLoaded();
+    },
+  };
+})();
+
+let gsapLoading = false;
+const ensureGsap = () => {
+  if (window.gsap || gsapLoading || document.documentElement.dataset.motion === 'off') return;
+  gsapLoading = true;
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js';
+  s.async = true;
+  document.head.appendChild(s);
+};
+
+const GH_VER = '20261202';
 try {
   if (localStorage.getItem('gh.ver') !== GH_VER) {
     localStorage.removeItem('gh.hist');
@@ -833,14 +922,6 @@ const App = {
           <button class="btn-ghost" type="button" data-go="water">Cek Tangki</button>
         </div>
 
-        <div class="empty-panel" id="emptyBox">
-          <div>
-            <h3>Perangkat belum terhubung</h3>
-            <p>Colokkan ESP32-C3 atau cek pengaturan Wi-Fi di halaman Setelan.</p>
-          </div>
-          <button class="btn-solid" type="button" data-go="settings">Buka Setelan</button>
-        </div>
-
         <div class="sec-block">
           <div class="sec-head">
             <div><span class="eyebrow">VISUAL 3D</span><h2 class="section-title">Greenhouse 3D</h2></div>
@@ -862,6 +943,14 @@ const App = {
               </div>
             </div>
           </div>
+        </div>
+
+        <div class="empty-panel" id="emptyBox" style="display:none">
+          <div>
+            <h2>Perangkat belum terhubung</h2>
+            <p>Colokkan ESP32-C3 atau cek pengaturan Wi-Fi di halaman Setelan.</p>
+          </div>
+          <button class="btn-solid" type="button" data-go="settings">Buka Setelan</button>
         </div>
 
         <div class="sec-block">
@@ -1386,7 +1475,7 @@ const App = {
           <div class="st-head">
             <div>
               <span class="eyebrow">SG90 PRECISION TEST</span>
-              <h4 style="font-family:var(--font-display);font-size:16px;margin-top:3px">Uji Sudut 0°–180°</h4>
+              <h2 style="font-family:var(--font-display);font-size:16px;margin-top:3px">Uji Sudut 0°–180°</h2>
             </div>
             <button class="icon-btn" type="button" id="servoTestClose" aria-label="Tutup panel test servo" style="width:30px;height:30px">
               <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
@@ -1512,7 +1601,7 @@ const App = {
     });
   },
 
-  go(id, dir = 0, pushHist = true) {
+  go(id, dir = 0, pushHist = true, isInitial = false) {
     const route = ROUTES.find((r) => r.id === id) || ROUTES[0];
     const prevIdx = ROUTES.findIndex((r) => r.id === Store.currentRoute);
     const nextIdx = ROUTES.findIndex((r) => r.id === route.id);
@@ -1520,6 +1609,10 @@ const App = {
 
     Store.currentRoute = route.id;
     this.toggleDrawer(false);
+    if (!isInitial) {
+      ensureGsap();
+      SceneManager.wake();
+    }
 
     $$('.view-page').forEach((s) => s.classList.toggle('active', s.id === 'v-' + route.id));
     $$('#dockTrack .dock-item').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
@@ -1533,9 +1626,9 @@ const App = {
     }
 
     const activeSection = $('#v-' + route.id);
-    scrollTo({ top: 0, behavior: motionEnabled() ? 'smooth' : 'auto' });
+    if (!isInitial) scrollTo({ top: 0, behavior: motionEnabled() ? 'smooth' : 'auto' });
 
-    if (motionEnabled() && activeSection) {
+    if (!isInitial && motionEnabled() && activeSection) {
       window.gsap.fromTo(
         activeSection,
         { opacity: 0, x: slideDir * 36, filter: 'blur(8px)', scale: 0.99 },
@@ -1560,9 +1653,22 @@ const App = {
       this.tourStepInfo = null;
     }
 
+    if (this._ctrlIo) {
+      this._ctrlIo.disconnect();
+      this._ctrlIo = null;
+    }
     if (route.id === 'overview') {
       const ctrlMount = $('#ctrlCircuitMount');
-      if (ctrlMount) SceneManager.mountAux('ctrl', ctrlMount, 'circuit');
+      if (ctrlMount) {
+        this._ctrlIo = new IntersectionObserver((entries) => {
+          if (entries[0]?.isIntersecting) {
+            this._ctrlIo?.disconnect();
+            this._ctrlIo = null;
+            SceneManager.mountAux('ctrl', ctrlMount, 'circuit');
+          }
+        }, { rootMargin: '140px' });
+        this._ctrlIo.observe(ctrlMount);
+      }
     } else {
       SceneManager.unmountAux('ctrl');
     }
@@ -2470,7 +2576,7 @@ const App = {
       }
     }, 1000);
     const initial = location.hash.slice(1) || 'overview';
-    this.go(initial, 0, false);
+    this.go(initial, 0, false, true);
     Link.start();
     Store.emit();
   },

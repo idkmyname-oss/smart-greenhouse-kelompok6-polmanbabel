@@ -23,13 +23,12 @@ function buildGreenhouseScene(scene, pal, quality) {
   root.add(floor);
 
   const frameMat = new THREE.MeshStandardMaterial({ color: pal.darkMetal, roughness: 0.35, metalness: 0.78 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
+  const glassMat = new THREE.MeshStandardMaterial({
     color: pal.glass,
     transparent: true,
-    opacity: 0.19,
-    roughness: 0.08,
-    metalness: 0.05,
-    transmission: 0.25,
+    opacity: 0.2,
+    roughness: 0.12,
+    metalness: 0.15,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -1818,10 +1817,20 @@ function createSceneInstance(container, type, getState) {
     return null;
   }
 
-  const dprCap = quality === 'low' ? 1 : quality === 'medium' ? 1.5 : 2;
+  let isSoftGl = false;
+  try {
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const renStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+    isSoftGl = /swiftshader|llvmpipe|software|basic render/i.test(renStr);
+  } catch {}
+  const isCompact = window.innerWidth < 768;
+  const effQuality = isSoftGl ? 'low' : (isCompact && quality === 'high' ? 'medium' : quality);
+
+  const dprCap = effQuality === 'low' ? 1 : effQuality === 'medium' ? 1.25 : 1.75;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.setSize(w, h);
-  renderer.shadowMap.enabled = quality !== 'low';
+  renderer.shadowMap.enabled = effQuality !== 'low';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = document.documentElement.dataset.theme === 'dark' ? 1.08 : 1.02;
@@ -1838,15 +1847,15 @@ function createSceneInstance(container, type, getState) {
 
   const keyLight = new THREE.DirectionalLight(pal.key, document.documentElement.dataset.theme === 'dark' ? 1.15 : 1.35);
   keyLight.position.set(6, 9, 6);
-  keyLight.castShadow = quality !== 'low';
-  keyLight.shadow.mapSize.set(quality === 'high' ? 1024 : 512, quality === 'high' ? 1024 : 512);
+  keyLight.castShadow = effQuality !== 'low';
+  keyLight.shadow.mapSize.set(effQuality === 'high' ? 1024 : 512, effQuality === 'high' ? 1024 : 512);
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(pal.rim, 0.55);
   rimLight.position.set(-6, 4, -5);
   scene.add(rimLight);
 
-  const model = BUILDERS[type](scene, pal, quality);
+  const model = BUILDERS[type](scene, pal, effQuality);
   const initial = model.presets.all;
   const target = new THREE.Vector3(...initial.target);
   const desiredTarget = target.clone();
@@ -1910,14 +1919,18 @@ function createSceneInstance(container, type, getState) {
   const clock = new THREE.Clock();
   let rafId = 0;
   let visible = true;
+  let lastFrameMs = 0;
+  const minFrameMs = isSoftGl ? 66 : isCompact ? 33 : 0;
   const io = new IntersectionObserver((entries) => {
     visible = entries[0]?.isIntersecting ?? true;
   }, { threshold: 0.05 });
   io.observe(container);
 
-  const tick = () => {
+  const tick = (now = 0) => {
     rafId = requestAnimationFrame(tick);
     if (!visible || document.hidden) return;
+    if (minFrameMs && now - lastFrameMs < minFrameMs) return;
+    lastFrameMs = now;
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
     const motionOn = document.documentElement.dataset.motion !== 'off';
