@@ -6,8 +6,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 function getThemePalette() {
   const dark = document.documentElement.dataset.theme === 'dark';
   return dark
-    ? { bg: 0x0f1216, floor: 0x161b21, fog: 0x0f1216, metal: 0x9aa4b0, darkMetal: 0x262c34, glass: 0x8fb8cc, amb: 0xd8e2ec, key: 0xfff5e4, rim: 0x6cb0c7 }
-    : { bg: 0xf1efe9, floor: 0xe6e3da, fog: 0xf1efe9, metal: 0x5c646d, darkMetal: 0x2f353c, glass: 0x6a95ab, amb: 0xffffff, key: 0xfffaf0, rim: 0x3b7a57 };
+    ? { bg: 0x050505, floor: 0x121110, fog: 0x050505, metal: 0xb8b4ae, darkMetal: 0x262523, glass: 0xc2beb8, amb: 0xe8e5df, key: 0xfff8ee, rim: 0xc9c4bc }
+    : { bg: 0xeeece7, floor: 0xe3e0d8, fog: 0xeeece7, metal: 0x5c5a56, darkMetal: 0x2b2a28, glass: 0x6a7880, amb: 0xffffff, key: 0xfffaf0, rim: 0x5a5751 };
 }
 
 function buildGreenhouseScene(scene, pal, quality) {

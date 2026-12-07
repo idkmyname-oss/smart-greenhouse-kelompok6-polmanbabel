@@ -1,4 +1,4 @@
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261202a';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261208k2';
 
 const SceneManager = (() => {
   let mod = null;
@@ -11,7 +11,7 @@ const SceneManager = (() => {
   const ensureLoaded = () => {
     if (mod) return Promise.resolve(mod);
     if (!loading) {
-      loading = import('./three-scenes.js?v=20261202a').then((m) => {
+      loading = import('./three-scenes.js?v=20261208k2').then((m) => {
         mod = m.SceneManager;
         mod.setData(stateData);
         if (pendingMain && pendingMain.container?.isConnected) {
@@ -33,7 +33,7 @@ const SceneManager = (() => {
     if (pendingMain || Object.keys(pendingAux).length) ensureLoaded();
   };
 
-  ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach((ev) => window.addEventListener(ev, unlock, { passive: true, once: true }));
+  ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach((ev) => window.addEventListener(ev, unlock, { passive: true, once: true, capture: true }));
   window.addEventListener('load', () => {
     const goIdle = () => setTimeout(unlock, 3800);
     if ('requestIdleCallback' in window) requestIdleCallback(goIdle, { timeout: 4500 });
@@ -707,7 +707,7 @@ function componentPageHtml(cfg) {
       </div>`
     : '';
 
-  return `<section class="view-page" id="v-${cfg.id}">
+  return `<section class="view-page" id="v-${cfg.id}"><div class="page-inner">
     <div class="hero-editorial">
       <div>
         <span class="eyebrow">${cfg.eyebrow}</span>
@@ -748,7 +748,7 @@ function componentPageHtml(cfg) {
       </div>
       <ul class="timeline-list" data-comp-log="${cfg.logFilter}"></ul>
     </div>
-  </section>`;
+  </div></section>`;
 }
 
 const RULES_JSON = `{
@@ -892,39 +892,45 @@ const App = {
   buildPages() {
     const root = $('#stageRoot');
     root.innerHTML = `
-      <section class="view-page" id="v-overview">
-        <div class="hero-editorial">
-          <div>
-            <span class="eyebrow">SMART GREENHOUSE · ESP32-C3</span>
-            <h1 class="display-title" id="heroHeadline" data-reveal>Menunggu Perangkat</h1>
-            <p class="lead-copy" id="heroSubline">Pantau sensor dan kontrol aktuator secara langsung.</p>
-            <div class="hero-meta-row">
-              <div class="hero-status-strip">
-                <span class="badge acc" id="badgeMode">MODE: AUTO</span>
-                <span class="badge" id="badgeEsp">ESP32-C3: OFFLINE</span>
-                <span class="badge hydro" id="badgeSync">SYNC: —</span>
-              </div>
-            </div>
+      <section class="view-page" id="v-overview"><div class="page-inner">
+        <div class="kb-dash">
+          <div class="chip-status frost">
+            <i aria-hidden="true"></i>
+            <span id="badgeEsp">ESP32-C3: OFFLINE</span>
+            <span class="chip-sep" aria-hidden="true">·</span>
+            <span id="badgeMode">MODE: AUTO</span>
+            <span class="chip-sep" aria-hidden="true">·</span>
+            <span id="badgeSync">SYNC: —</span>
           </div>
-          <div class="hero-number-wrap">
-            <span class="hero-number" id="bigTemp">—</span>
-            <span class="hero-unit">°C</span>
+          <h1 class="dh" id="heroHeadline">Menunggu Perangkat</h1>
+          <p class="lead-copy" id="heroSubline">Pantau sensor dan kontrol aktuator greenhouse secara langsung.</p>
+          <div class="bt">
+            <a class="ob frost" href="#ctrlSection">Kontrol Perangkat</a>
+            <button class="ob ob-solid" type="button" data-go="circuit">Aliran Listrik 3D</button>
+          </div>
+          <div class="stats-wrap">
+            <div class="stats frost">
+              <button class="st" type="button" data-go="temperature"><span class="lb">Suhu Udara</span><b><span id="bigTemp">—</span>°C</b><small>DHT22 · GPIO3</small></button>
+              <button class="st" type="button" data-go="soil"><span class="lb">Kelembapan Tanah</span><b data-s="soilMoisture">—</b><small>Capacitive · GPIO0</small></button>
+              <button class="st" type="button" data-go="water"><span class="lb">Tinggi Air Tangki</span><b data-s="waterLevel">—</b><small>HC-SR04 · GPIO4/5</small></button>
+              <button class="st" type="button" data-go="lighting"><span class="lb">Intensitas Cahaya</span><b data-s="light">—</b><small>LDR AO · GPIO1</small></button>
+            </div>
           </div>
         </div>
 
-        <div class="prov-banner" id="provBanner">
-          <div><strong>Mode Setup Wi-Fi (Kuning)</strong> — ESP32 terhubung ke Wi-Fi bawaan server. Ganti ke Wi-Fi Anda untuk mengaktifkan data & kontrol.</div>
+        <div class="prov-banner frost" id="provBanner">
+          <div><strong>Mode Setup Wi-Fi</strong> — ESP32 terhubung ke Wi-Fi bawaan server. Ganti ke Wi-Fi Anda untuk mengaktifkan data & kontrol.</div>
           <button class="btn-solid" type="button" data-go="settings">Ganti Wi-Fi</button>
         </div>
 
-        <div class="alert-banner" id="alertWater">
-          <span>PERINGATAN: Air tangki di bawah 20%. Segera isi ulang.</span>
+        <div class="alert-banner frost" id="alertWater">
+          <span>Peringatan: Air tangki di bawah 20%. Segera isi ulang.</span>
           <button class="btn-ghost" type="button" data-go="water">Cek Tangki</button>
         </div>
 
         <div class="sec-block">
           <div class="sec-head">
-            <div><span class="eyebrow">VISUAL 3D</span><h2 class="section-title">Greenhouse 3D</h2></div>
+            <div><span class="eyebrow">Visual 3D</span><h2 class="section-title">Greenhouse 3D</h2></div>
             <button class="btn-ghost" type="button" data-go="circuit">Buka Rangkaian Listrik 3D</button>
           </div>
           <div class="viewport-frame">
@@ -934,7 +940,7 @@ const App = {
             </div>
             <div class="viewport-canvas-wrap" data-scene-mount="greenhouse"></div>
             <div class="viewport-hud-bottom">
-              <div class="cam-bar" id="ghCamBar">
+              <div class="cam-bar frost" id="ghCamBar">
                 <button class="cam-btn on" type="button" data-cam="all">Semua</button>
                 <button class="cam-btn" type="button" data-cam="vent">Servo</button>
                 <button class="cam-btn" type="button" data-cam="water">Tangki</button>
@@ -945,7 +951,7 @@ const App = {
           </div>
         </div>
 
-        <div class="empty-panel" id="emptyBox" style="display:none">
+        <div class="empty-panel frost" id="emptyBox" style="display:none">
           <div>
             <h2>Perangkat belum terhubung</h2>
             <p>Colokkan ESP32-C3 atau cek pengaturan Wi-Fi di halaman Setelan.</p>
@@ -955,7 +961,7 @@ const App = {
 
         <div class="sec-block">
           <div class="sec-head">
-            <div><span class="eyebrow">SENSOR LIVE</span><h2 class="section-title">Data Lingkungan</h2></div>
+            <div><span class="eyebrow">Sensor Langsung</span><h2 class="section-title">Data Lingkungan</h2></div>
             <button class="btn-ghost" type="button" data-go="analytics">Analitik</button>
           </div>
           <div class="telemetry-strip">
@@ -964,16 +970,16 @@ const App = {
                 <div class="metric-top"><span class="metric-label">${s.name}</span><span class="metric-pin">${s.pin}</span></div>
                 <div class="metric-val" data-s="${s.key}">—</div>
                 <div class="metric-bar"><i data-bar="${s.key}"></i></div>
-                <div class="metric-foot"><span>${s.rule}</span><span>→</span></div>
+                <div class="metric-foot"><span>${s.rule}</span><span>↗</span></div>
               </button>`
             ).join('')}
           </div>
         </div>
 
-        <div class="sec-block bento-asym">
+        <div class="sec-block bento-asym" id="ctrlSection">
           <div class="panel">
             <div class="sec-head" style="margin-bottom:10px">
-              <div><span class="eyebrow">KONTROL</span><h2 class="section-title">Mode & Perangkat</h2></div>
+              <div><span class="eyebrow">Kontrol</span><h2 class="section-title">Mode & Perangkat</h2></div>
               ${segHtml('modeSeg', [['AUTO', 'AUTO'], ['MANUAL', 'MANUAL']])}
             </div>
             <div class="actuator-list">
@@ -995,11 +1001,11 @@ const App = {
             <div class="ctrl-circuit-box">
               <div class="ctrl-circuit-head">
                 <div>
-                  <span class="eyebrow">PREVIEW ALIRAN LISTRIK 3D</span>
+                  <span class="eyebrow">Preview Aliran Listrik 3D</span>
                 </div>
                 <div class="btn-row" style="gap:6px">
-                  <button class="btn-ghost" type="button" id="openCircuitModalBtn" style="padding:5px 11px;font-size:11.5px">Perbesar 3D</button>
-                  <button class="btn-ghost" type="button" data-go="circuit" style="padding:5px 11px;font-size:11.5px">Detail</button>
+                  <button class="btn-ghost" type="button" id="openCircuitModalBtn" style="height:32px;padding:0 12px;font-size:11.5px">Perbesar 3D</button>
+                  <button class="btn-ghost" type="button" data-go="circuit" style="height:32px;padding:0 12px;font-size:11.5px">Detail</button>
                 </div>
               </div>
               <div class="ctrl-circuit-canvas" id="ctrlCircuitMount"></div>
@@ -1008,7 +1014,7 @@ const App = {
 
           <div class="form-grid">
             <div class="panel panel-subtle">
-              <span class="eyebrow">STATUS SISTEM</span>
+              <span class="eyebrow">Status Sistem</span>
               <div class="kv-list" style="margin-top:12px">
                 <div class="kv-row"><span class="kv-k">Server</span><span class="kv-v" id="hDb">—</span></div>
                 <div class="kv-row"><span class="kv-k">ESP32-C3</span><span class="kv-v" id="hDev">—</span></div>
@@ -1017,16 +1023,17 @@ const App = {
                 <div class="kv-row"><span class="kv-k">Sampel</span><span class="kv-v" id="hSamples">0</span></div>
               </div>
             </div>
-            <div class="panel">
-              <div class="sec-head" style="margin-bottom:8px">
-                <div><span class="eyebrow">AKTIVITAS</span><h3 style="margin-top:4px">Riwayat Terbaru</h3></div>
-                <button class="btn-ghost" type="button" data-go="logs">Semua</button>
-              </div>
-              <ul class="timeline-list" id="overviewLog"></ul>
-            </div>
           </div>
         </div>
-      </section>
+
+        <div class="sec-block">
+          <div class="sec-head" style="margin-bottom:8px">
+            <div><span class="eyebrow">Aktivitas</span><h2 class="section-title">Riwayat Terbaru</h2></div>
+            <button class="btn-ghost" type="button" data-go="logs">Semua Log</button>
+          </div>
+          <ul class="timeline-list" id="overviewLog"></ul>
+        </div>
+      </div></section>
 
       ${componentPageHtml({
         id: 'water',
@@ -1103,7 +1110,7 @@ const App = {
         logFilter: 'Lampu',
       })}
 
-      <section class="view-page" id="v-circuit">
+      <section class="view-page" id="v-circuit"><div class="page-inner">
         <div class="hero-editorial">
           <div>
             <span class="eyebrow">VISUALISASI RANGKAIAN GREENHOUSE</span>
@@ -1126,7 +1133,7 @@ const App = {
               <span class="hud-chip">KOTAK PCB → KABEL RANGKA → AKTUATOR</span>
             </div>
             <div class="viewport-canvas-wrap" data-scene-mount="circuit"></div>
-            <div class="tour-hud-card" id="tourHudCard">
+            <div class="tour-hud-card frost" id="tourHudCard">
               <div class="tour-hud-pin" id="tourHudPin">KOTAK KONTROL</div>
               <div class="tour-hud-title" id="tourHudTitle">Memulai Aliran dari Kotak PCB</div>
               <div class="tour-hud-desc" id="tourHudDesc">Mengikuti jalur kabel dari ESP32-C3 menuju aktuator.</div>
@@ -1175,7 +1182,7 @@ const App = {
             </div>
           </div>
         </div>
-      </section>
+      </div></section>
 
       ${componentPageHtml({
         id: 'temperature',
@@ -1214,7 +1221,7 @@ const App = {
         logFilter: 'Pompa',
       })}
 
-      <section class="view-page" id="v-diagram">
+      <section class="view-page" id="v-diagram"><div class="page-inner">
         <div class="hero-editorial">
           <div>
             <span class="eyebrow">ARSITEKTUR ELEKTRONIKA & IOT</span>
@@ -1248,9 +1255,9 @@ const App = {
             </div>
           </div>
         </div>
-      </section>
+      </div></section>
 
-      <section class="view-page" id="v-analytics">
+      <section class="view-page" id="v-analytics"><div class="page-inner">
         <div class="hero-editorial">
           <div>
             <span class="eyebrow">ANALITIK TELEMETRI REAL-TIME</span>
@@ -1279,9 +1286,9 @@ const App = {
             <canvas id="actChart"></canvas>
           </div>
         </div>
-      </section>
+      </div></section>
 
-      <section class="view-page" id="v-logs">
+      <section class="view-page" id="v-logs"><div class="page-inner">
         <div class="hero-editorial">
           <div>
             <span class="eyebrow">RIWAYAT TERSTRUKTUR</span>
@@ -1313,9 +1320,9 @@ const App = {
             <ul class="timeline-list" id="logList"></ul>
           </div>
         </div>
-      </section>
+      </div></section>
 
-      <section class="view-page" id="v-settings">
+      <section class="view-page" id="v-settings"><div class="page-inner">
         <div class="hero-editorial">
           <div>
             <span class="eyebrow">KONFIGURASI & KEAMANAN</span>
@@ -1469,9 +1476,9 @@ const App = {
             </div>
           </div>
         </div>
-      </section>
+      </div></section>
       <aside class="servo-test-dock" id="servoTestDock" aria-label="Panel uji servo">
-        <div class="servo-test-panel" id="servoTestPanel" aria-hidden="true">
+        <div class="servo-test-panel frost" id="servoTestPanel" aria-hidden="true">
           <div class="st-head">
             <div>
               <span class="eyebrow">SG90 PRECISION TEST</span>
@@ -1506,7 +1513,7 @@ const App = {
           <span>Test Servo</span>
         </button>
       </aside>
-      <dialog class="circuit-modal" id="circuitModal">
+      <dialog class="circuit-modal frost" id="circuitModal">
         <div class="circuit-modal-head">
           <div>
             <span class="eyebrow">PREVIEW RANGKAIAN LISTRIK 3D</span>
@@ -1531,21 +1538,257 @@ const App = {
     `;
   },
 
-  buildDock() {
-    const track = $('#dockTrack');
-    const drawer = $('#dockDrawer');
-    const indicator = $('#dockIndicator');
-    track.innerHTML = '';
-    track.appendChild(indicator);
+  initKabutBackdrop() {
+    const cv = $('#gl');
+    if (!cv) return;
+    const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
+    const SC = [
+      [0, 0, 0, 1],
+      [0, 0, 0, 0],
+      [-2.2, 2.4, -0.5, 0],
+      [1.2, -2.2, 1.0, 0],
+      [0.6, 1.8, -0.9, 0],
+      [-1.4, -1.6, 0.4, 1],
+      [0.3, 0.8, -0.3, 1],
+      [-0.8, 1.4, 0.7, 0],
+      [1.6, -1.0, -0.6, 0],
+      [-1.9, 0.6, 0.8, 0],
+      [0.9, 2.1, -0.4, 1],
+      [-0.5, -2.0, 0.5, 0],
+    ];
+    let cur = SC[0].slice();
+    let tgt = SC[0].slice();
+    window.KB = {
+      go(i) {
+        tgt = SC[i % SC.length] || SC[0];
+      },
+    };
+    if (!gl) return;
+    const fs =
+      '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+      'uniform vec2 r;uniform float t;uniform vec4 s;' +
+      'float H(vec2 p){p+=.35*vec2(sin(p.y*1.6+t*.13),sin(p.x*1.2-t*.1));return .5+.5*sin(p.x*1.5+1.7*sin(p.y*1.3+t*.1)+.9*sin(p.x*.6+p.y));}' +
+      'vec3 smk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.);float c=cos(s.z),k=sin(s.z);p=mat2(c,-k,k,c)*p;p=p*vec2(1.4,2.4)+s.xy;' +
+      'float h=H(p),e=.04;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
+      'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.5,.6,.65))),0.);' +
+      'float v=smoothstep(.25,.9,h)*.6+pow(l,6.)*.25*smoothstep(.3,.8,h);' +
+      'v*=mix(.25,1.,smoothstep(0.,.95,uv.y));v*=(1.-smoothstep(.3,1.4,length(uv-.5)*1.7))*.4+.6;' +
+      'return mix(vec3(.02),vec3(.9,.88,.85),clamp(v,0.,1.));}' +
+      'vec3 silk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.)*vec2(2.2,3.4);' +
+      'float h=H(p),e=.03;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
+      'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.4,.7,.6))),0.);' +
+      'float cy=.36+.15*sin(uv.x*2.6+t*.18+1.)+.06*(h-.5);float d=uv.y-cy;' +
+      'float crest=exp(-d*d*1100.);float body=(1.-smoothstep(-.03,.03,d))*exp(-max(-d,0.)*7.);' +
+      'float v=body*(.2+.55*pow(l,2.))+crest*(.45+.9*pow(l,3.))+exp(-d*d*8.)*.04;' +
+      'v*=.35+.65*(1.-smoothstep(0.,1.1,uv.x));v*=smoothstep(0.,.12,uv.y);' +
+      'return vec3(.93,.93,.94)*clamp(v,0.,1.);}' +
+      'void main(){vec2 uv=gl_FragCoord.xy/r;float m=s.w;vec3 c=vec3(0.);if(m<.99)c+=smk(uv)*(1.-m);if(m>.01)c+=silk(uv)*m;gl_FragColor=vec4(c,1.);}';
+    const sh = (type, src) => {
+      const o = gl.createShader(type);
+      gl.shaderSource(o, src);
+      gl.compileShader(o);
+      return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null;
+    };
+    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+    const f = sh(gl.FRAGMENT_SHADER, fs);
+    if (!v || !f) return;
+    const pg = gl.createProgram();
+    gl.attachShader(pg, v);
+    gl.attachShader(pg, f);
+    gl.linkProgram(pg);
+    if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return;
+    gl.useProgram(pg);
+    const b = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, b);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const a = gl.getAttribLocation(pg, 'a');
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+    const U = { r: gl.getUniformLocation(pg, 'r'), t: gl.getUniformLocation(pg, 't'), s: gl.getUniformLocation(pg, 's') };
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const t0 = performance.now();
+    let last = 0;
+    const size = () => {
+      cv.width = Math.max(2, (innerWidth * 0.5) | 0);
+      cv.height = Math.max(2, (innerHeight * 0.5) | 0);
+      gl.viewport(0, 0, cv.width, cv.height);
+    };
+    const frame = (now) => {
+      requestAnimationFrame(frame);
+      if (document.hidden || now - last < 33) return;
+      last = now;
+      for (let i = 0; i < 4; i++) cur[i] += (tgt[i] - cur[i]) * 0.05;
+      gl.uniform2f(U.r, cv.width, cv.height);
+      gl.uniform1f(U.t, calm ? 0 : (now - t0) / 1000);
+      gl.uniform4f(U.s, cur[0], cur[1], cur[2], cur[3]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    size();
+    addEventListener('resize', size);
+    requestAnimationFrame(frame);
+  },
 
-    ROUTES.filter((r) => r.dock).forEach((r) => {
-      const btn = elFrom(`<button class="dock-item" type="button" data-go="${r.id}" aria-label="${r.label}"><svg viewBox="0 0 24 24">${r.icon}</svg><span>${r.label}</span></button>`);
-      track.appendChild(btn);
+  buildDock() {
+    const bar = $('#bar');
+    const drawer = $('#dockDrawer');
+    if (bar) {
+      $$('.tab', bar).forEach((t) => t.remove());
+    }
+
+    const dockRoutes = ROUTES.filter((r) => r.dock);
+    dockRoutes.forEach((r, idx) => {
+      const btn = elFrom(`<button class="tab" role="tab" type="button" aria-selected="${idx === 0 ? 'true' : 'false'}" data-tab="${r.id}" aria-label="${r.label}"><svg viewBox="0 0 24 24" aria-hidden="true">${r.icon}</svg><span>${r.label}</span></button>`);
+      if (bar) bar.appendChild(btn);
     });
 
     drawer.innerHTML = ROUTES.map(
-      (r) => `<button class="drawer-btn" type="button" data-go="${r.id}"><svg viewBox="0 0 24 24">${r.icon}</svg><span>${r.num} · ${r.label}</span></button>`
+      (r) => `<button class="drawer-btn" type="button" data-go="${r.id}"><svg viewBox="0 0 24 24" aria-hidden="true">${r.icon}</svg><span>${r.label}</span></button>`
     ).join('');
+
+    this.initSpringLens(dockRoutes);
+  },
+
+  initSpringLens(dockRoutes) {
+    const bar = $('#bar');
+    const lens = $('#lens');
+    if (!bar || !lens) return;
+    const g = $('.g', lens);
+    const tabs = $$('.tab', bar);
+    const PAD = 4;
+    const N = tabs.length;
+    let cur = 0;
+    let down = false;
+    let lastX = 0;
+    let x = PAD;
+    let w = 40;
+    let vx = 0;
+    let vw = 0;
+    let pr = 0;
+    let prT = 0;
+    let running = false;
+    let lt = 0;
+    let settle = 0;
+
+    const target = () => {
+      const t = tabs[cur];
+      return t ? { x: t.offsetLeft, w: t.offsetWidth } : { x: PAD, w: 0 };
+    };
+    const draw = () => {
+      lens.style.width = w + 'px';
+      lens.style.transform = `translate3d(${x - PAD}px,0,0)`;
+      const s = Math.min(Math.abs(vx) / 3000, 0.06);
+      if (g) g.style.transform = `scale(${1 + 0.1 * pr + s},${1 + 0.2 * pr - s})`;
+    };
+    const kick = () => {
+      if (!running) {
+        running = true;
+        lt = performance.now();
+        requestAnimationFrame(step);
+      }
+    };
+    const step = (now) => {
+      const dt = Math.min(0.032, (now - lt) / 1000);
+      lt = now;
+      const T = target();
+      const K = 620;
+      const D = 2 * Math.sqrt(K) * 0.98;
+      vx += ((T.x - x) * K - vx * D) * dt;
+      x += vx * dt;
+      vw += ((T.w - w) * K - vw * D) * dt;
+      w += vw * dt;
+      pr += (prT - pr) * Math.min(1, dt * 14);
+      const done = now >= settle && !down && Math.abs(T.x - x) < 0.05 && Math.abs(T.w - w) < 0.05 && Math.abs(vx) < 0.5 && Math.abs(vw) < 0.5 && Math.abs(prT - pr) < 0.002;
+      if (done) {
+        x = T.x;
+        w = T.w;
+        vx = vw = 0;
+        pr = prT;
+        draw();
+        running = false;
+        return;
+      }
+      draw();
+      requestAnimationFrame(step);
+    };
+    const hit = (px) => {
+      for (let i = 0; i < N; i++) {
+        const r = tabs[i].getBoundingClientRect();
+        if (px <= r.right) return i;
+      }
+      return N - 1;
+    };
+    const selectIdx = (idx, navigate = true) => {
+      if (idx < 0 || idx >= N) {
+        lens.style.opacity = '0';
+        tabs.forEach((t) => t.setAttribute('aria-selected', 'false'));
+        return;
+      }
+      lens.style.opacity = '1';
+      cur = idx;
+      tabs.forEach((t, k) => t.setAttribute('aria-selected', k === idx ? 'true' : 'false'));
+      settle = performance.now() + 700;
+      kick();
+      if (navigate && dockRoutes[idx] && Store.currentRoute !== dockRoutes[idx].id) {
+        try { navigator.vibrate && navigator.vibrate(8); } catch {}
+        this.go(dockRoutes[idx].id);
+      }
+    };
+    const hold = (on) => {
+      down = on;
+      lens.classList.toggle('pressed', on);
+      prT = on ? 1 : 0;
+      kick();
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      try { bar.setPointerCapture(e.pointerId); } catch {}
+      hold(true);
+      lastX = e.clientX;
+      selectIdx(hit(e.clientX), true);
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!down) return;
+      const j = hit(e.clientX);
+      if (j !== cur && Math.abs(e.clientX - lastX) >= 6) {
+        selectIdx(j, true);
+        lastX = e.clientX;
+      } else if (j === cur) {
+        lastX = e.clientX;
+      }
+    });
+    const up = () => {
+      if (!down) return;
+      hold(false);
+      settle = performance.now() + 700;
+      kick();
+    };
+    bar.addEventListener('pointerup', up);
+    bar.addEventListener('pointercancel', up);
+    bar.addEventListener('lostpointercapture', up);
+    bar.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const i = Math.max(0, Math.min(N - 1, cur + d));
+      selectIdx(i, true);
+      tabs[i]?.focus();
+      e.preventDefault();
+    });
+
+    this.syncSpringLens = (routeId) => {
+      const idx = dockRoutes.findIndex((r) => r.id === routeId);
+      selectIdx(idx, false);
+    };
+    const snap = () => {
+      const T = target();
+      x = T.x;
+      w = T.w;
+      vx = vw = 0;
+      draw();
+    };
+    snap();
+    addEventListener('resize', () => { settle = performance.now() + 500; kick(); });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { settle = performance.now() + 500; kick(); });
+    }
   },
 
   toggleDrawer(force) {
@@ -1615,31 +1858,23 @@ const App = {
     }
 
     $$('.view-page').forEach((s) => s.classList.toggle('active', s.id === 'v-' + route.id));
-    $$('#dockTrack .dock-item').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
+    $$('#leftNav button').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
     $$('#dockDrawer .drawer-btn').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
+    if (this.syncSpringLens) this.syncSpringLens(route.id);
+    document.body.dataset.s = String(nextIdx);
+    if (window.KB) window.KB.go(nextIdx);
 
-    $('#crumbIdx').textContent = route.num;
-    $('#crumbName').textContent = route.label.toUpperCase();
+    const ci = $('#crumbIdx');
+    if (ci) ci.textContent = route.num;
+    const cn = $('#crumbName');
+    if (cn) cn.textContent = route.label.toUpperCase();
 
     if (pushHist && location.hash !== '#' + route.id) {
       history.pushState({ route: route.id }, '', '#' + route.id);
     }
 
     const activeSection = $('#v-' + route.id);
-    if (!isInitial) scrollTo({ top: 0, behavior: motionEnabled() ? 'smooth' : 'auto' });
-
-    if (!isInitial && motionEnabled() && activeSection) {
-      window.gsap.fromTo(
-        activeSection,
-        { opacity: 0, x: slideDir * 36, filter: 'blur(8px)', scale: 0.99 },
-        { opacity: 1, x: 0, filter: 'blur(0px)', scale: 1, duration: 0.55, ease: 'power3.out', clearProps: 'filter,transform' }
-      );
-      const blocks = $$(':scope > .sec-block, :scope > .comp-grid', activeSection);
-      if (blocks.length) {
-        window.gsap.fromTo(blocks, { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.55, stagger: 0.07, ease: 'power3.out', clearProps: 'transform' });
-      }
-      this.revealTypography(activeSection);
-    }
+    if (activeSection) activeSection.scrollTop = 0;
 
     if (route.scene) {
       const mountEl = $(`[data-scene-mount="${route.scene}"]`, activeSection);
@@ -1826,7 +2061,7 @@ const App = {
 
     $('#badgeMode').textContent = `MODE: ${Store.mode()}${Store.pending.mode ? ' (PENDING)' : ''}`;
     $('#badgeEsp').textContent = prov ? 'ESP32-C3: SETUP WI-FI' : online ? 'ESP32-C3: ONLINE' : 'ESP32-C3: OFFLINE';
-    $('#badgeEsp').className = `badge ${online ? 'acc' : prov ? 'amb' : 'warn'}`;
+    $('#badgeEsp').style.color = online ? 'var(--acc)' : prov ? 'var(--amb)' : 'var(--warn)';
 
     const age = Store.age();
     $('#badgeSync').textContent = age === null ? 'SYNC: —' : `SYNC: ${Math.max(0, Math.round(age))}s`;
@@ -2066,27 +2301,29 @@ const App = {
 
     const grip = $('#dockGrip');
     const shell = $('#dockShell');
-    let dragY = null;
-    grip.addEventListener('pointerdown', (e) => {
-      dragY = e.clientY;
-      grip.setPointerCapture(e.pointerId);
-    });
-    grip.addEventListener('pointermove', (e) => {
-      if (dragY === null) return;
-      const dy = Math.max(-70, Math.min(70, e.clientY - dragY));
-      shell.style.transform = `translate(-50%, ${dy}px)`;
-    });
-    grip.addEventListener('pointerup', (e) => {
-      if (dragY === null) return;
-      const delta = e.clientY - dragY;
-      dragY = null;
-      shell.style.transform = 'translateX(-50%)';
-      if (Math.abs(delta) > 42) {
-        const nextPos = e.clientY < window.innerHeight / 2 ? 'top' : 'bottom';
-        this.setPref('dock', nextPos);
-        Toast.show(`Navigasi dipindahkan ke ${nextPos === 'top' ? 'atas' : 'bawah'}`);
-      }
-    });
+    if (grip && shell) {
+      let dragY = null;
+      grip.addEventListener('pointerdown', (e) => {
+        dragY = e.clientY;
+        grip.setPointerCapture(e.pointerId);
+      });
+      grip.addEventListener('pointermove', (e) => {
+        if (dragY === null) return;
+        const dy = Math.max(-70, Math.min(70, e.clientY - dragY));
+        shell.style.transform = `translateY(${dy}px)`;
+      });
+      grip.addEventListener('pointerup', (e) => {
+        if (dragY === null) return;
+        const delta = e.clientY - dragY;
+        dragY = null;
+        shell.style.transform = '';
+        if (Math.abs(delta) > 42) {
+          const nextPos = e.clientY < window.innerHeight / 2 ? 'top' : 'bottom';
+          this.setPref('dock', nextPos);
+          Toast.show(`Navigasi dipindahkan ke ${nextPos === 'top' ? 'atas' : 'bawah'}`);
+        }
+      });
+    }
 
     document.addEventListener('keydown', (e) => {
       if (e.altKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -2551,6 +2788,7 @@ const App = {
   },
 
   init() {
+    this.initKabutBackdrop();
     this.buildPages();
     this.buildDock();
     this.initDiagram();
