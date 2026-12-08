@@ -1,4 +1,4 @@
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261208k2';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261208k3';
 
 const SceneManager = (() => {
   let mod = null;
@@ -11,7 +11,7 @@ const SceneManager = (() => {
   const ensureLoaded = () => {
     if (mod) return Promise.resolve(mod);
     if (!loading) {
-      loading = import('./three-scenes.js?v=20261208k2').then((m) => {
+      loading = import('./three-scenes.js?v=20261208k3').then((m) => {
         mod = m.SceneManager;
         mod.setData(stateData);
         if (pendingMain && pendingMain.container?.isConnected) {
@@ -1358,7 +1358,7 @@ const App = {
 
           <div class="panel panel-subtle">
             <span class="eyebrow">ARSITEKTUR KEAMANAN</span>
-            <h3 style="margin-top:8px">Rekomendasi Firebase Security Rules</h3>
+            <h2 class="section-title" style="font-size:clamp(22px,2.8vw,30px);margin-top:8px">Rekomendasi Firebase Security Rules</h2>
             <p class="lead-copy" style="font-size:13px;margin-top:8px">Jangan menanamkan Database Secret di kode frontend. Gunakan Firebase Authentication ID Token dan terapkan aturan berikut pada console Firebase:</p>
             <pre class="code-box">${RULES_JSON}</pre>
           </div>
@@ -1376,35 +1376,35 @@ const App = {
           <form id="threshForm" novalidate>
             <div class="thresh-groups">
               <div class="thresh-group">
-                <h4>Pompa Air & Tanah</h4>
+                <h3>Pompa Air & Tanah</h3>
                 <div class="thresh-pair">
                   <div class="field"><label for="thSoilOn">Pompa NYALA (&lt; %)</label><input id="thSoilOn" type="number" min="0" max="99" step="1"></div>
                   <div class="field"><label for="thSoilOff">Pompa MATI (&ge; %)</label><input id="thSoilOff" type="number" min="1" max="100" step="1"></div>
                 </div>
               </div>
               <div class="thresh-group">
-                <h4>Kipas & Suhu (DHT22)</h4>
+                <h3>Kipas & Suhu (DHT22)</h3>
                 <div class="thresh-pair">
                   <div class="field"><label for="thTempOn">NYALA (&gt; °C)</label><input id="thTempOn" type="number" min="5" max="60" step="0.5"></div>
                   <div class="field"><label for="thTempOff">MATI (&lt; °C)</label><input id="thTempOff" type="number" min="0" max="59" step="0.5"></div>
                 </div>
               </div>
               <div class="thresh-group">
-                <h4>Lampu AC 220 V (LDR)</h4>
+                <h3>Lampu AC 220 V (LDR)</h3>
                 <div class="thresh-pair">
                   <div class="field"><label for="thLightOn">Lampu NYALA (&lt; %)</label><input id="thLightOn" type="number" min="0" max="99" step="1"></div>
                   <div class="field"><label for="thLightOff">Lampu MATI (&gt; %)</label><input id="thLightOff" type="number" min="1" max="100" step="1"></div>
                 </div>
               </div>
               <div class="thresh-group">
-                <h4>Ventilasi Servo SG90</h4>
+                <h3>Ventilasi Servo SG90</h3>
                 <div class="thresh-pair">
                   <div class="field"><label for="thServoClose">Sudut Tutup (°)</label><input id="thServoClose" type="number" min="0" max="180" step="1"></div>
                   <div class="field"><label for="thServoOpen">Sudut Buka (°)</label><input id="thServoOpen" type="number" min="0" max="180" step="1"></div>
                 </div>
               </div>
               <div class="thresh-group">
-                <h4>Tangki Air (HC-SR04)</h4>
+                <h3>Tangki Air (HC-SR04)</h3>
                 <div class="thresh-pair">
                   <div class="field"><label for="thEmptyCm">Jarak Kosong (cm)</label><input id="thEmptyCm" type="number" min="5" max="200" step="0.5"></div>
                   <div class="field"><label for="thFullCm">Jarak Penuh (cm)</label><input id="thFullCm" type="number" min="1" max="195" step="0.5"></div>
@@ -1541,7 +1541,6 @@ const App = {
   initKabutBackdrop() {
     const cv = $('#gl');
     if (!cv) return;
-    const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
     const SC = [
       [0, 0, 0, 1],
       [0, 0, 0, 0],
@@ -1558,74 +1557,102 @@ const App = {
     ];
     let cur = SC[0].slice();
     let tgt = SC[0].slice();
+    let lightTgt = document.documentElement.dataset.theme === 'light' ? 1 : 0;
+    let lightCur = lightTgt;
     window.KB = {
       go(i) {
         tgt = SC[i % SC.length] || SC[0];
       },
+      setTheme(isLight) {
+        lightTgt = isLight ? 1 : 0;
+      },
     };
-    if (!gl) return;
-    const fs =
-      '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
-      'uniform vec2 r;uniform float t;uniform vec4 s;' +
-      'float H(vec2 p){p+=.35*vec2(sin(p.y*1.6+t*.13),sin(p.x*1.2-t*.1));return .5+.5*sin(p.x*1.5+1.7*sin(p.y*1.3+t*.1)+.9*sin(p.x*.6+p.y));}' +
-      'vec3 smk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.);float c=cos(s.z),k=sin(s.z);p=mat2(c,-k,k,c)*p;p=p*vec2(1.4,2.4)+s.xy;' +
-      'float h=H(p),e=.04;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
-      'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.5,.6,.65))),0.);' +
-      'float v=smoothstep(.25,.9,h)*.6+pow(l,6.)*.25*smoothstep(.3,.8,h);' +
-      'v*=mix(.25,1.,smoothstep(0.,.95,uv.y));v*=(1.-smoothstep(.3,1.4,length(uv-.5)*1.7))*.4+.6;' +
-      'return mix(vec3(.02),vec3(.9,.88,.85),clamp(v,0.,1.));}' +
-      'vec3 silk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.)*vec2(2.2,3.4);' +
-      'float h=H(p),e=.03;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
-      'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.4,.7,.6))),0.);' +
-      'float cy=.36+.15*sin(uv.x*2.6+t*.18+1.)+.06*(h-.5);float d=uv.y-cy;' +
-      'float crest=exp(-d*d*1100.);float body=(1.-smoothstep(-.03,.03,d))*exp(-max(-d,0.)*7.);' +
-      'float v=body*(.2+.55*pow(l,2.))+crest*(.45+.9*pow(l,3.))+exp(-d*d*8.)*.04;' +
-      'v*=.35+.65*(1.-smoothstep(0.,1.1,uv.x));v*=smoothstep(0.,.12,uv.y);' +
-      'return vec3(.93,.93,.94)*clamp(v,0.,1.);}' +
-      'void main(){vec2 uv=gl_FragCoord.xy/r;float m=s.w;vec3 c=vec3(0.);if(m<.99)c+=smk(uv)*(1.-m);if(m>.01)c+=silk(uv)*m;gl_FragColor=vec4(c,1.);}';
-    const sh = (type, src) => {
-      const o = gl.createShader(type);
-      gl.shaderSource(o, src);
-      gl.compileShader(o);
-      return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null;
-    };
-    const v = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-    const f = sh(gl.FRAGMENT_SHADER, fs);
-    if (!v || !f) return;
-    const pg = gl.createProgram();
-    gl.attachShader(pg, v);
-    gl.attachShader(pg, f);
-    gl.linkProgram(pg);
-    if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return;
-    gl.useProgram(pg);
-    const b = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, b);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const a = gl.getAttribLocation(pg, 'a');
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    const U = { r: gl.getUniformLocation(pg, 'r'), t: gl.getUniformLocation(pg, 't'), s: gl.getUniformLocation(pg, 's') };
-    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const t0 = performance.now();
-    let last = 0;
-    const size = () => {
-      cv.width = Math.max(2, (innerWidth * 0.5) | 0);
-      cv.height = Math.max(2, (innerHeight * 0.5) | 0);
-      gl.viewport(0, 0, cv.width, cv.height);
-    };
-    const frame = (now) => {
+    let booted = false;
+    const bootGl = () => {
+      if (booted) return;
+      booted = true;
+      ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach((ev) => window.removeEventListener(ev, bootGl, { passive: true, capture: true }));
+      const gl = cv.getContext('webgl', { antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: false });
+      if (!gl) return;
+      const fs =
+        '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n' +
+        'uniform vec2 r;uniform float t;uniform vec4 s;uniform float uLight;' +
+        'float H(vec2 p){p+=.35*vec2(sin(p.y*1.6+t*.13),sin(p.x*1.2-t*.1));return .5+.5*sin(p.x*1.5+1.7*sin(p.y*1.3+t*.1)+.9*sin(p.x*.6+p.y));}' +
+        'vec3 smk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.);float c=cos(s.z),k=sin(s.z);p=mat2(c,-k,k,c)*p;p=p*vec2(1.4,2.4)+s.xy;' +
+        'float h=H(p),e=.04;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
+        'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.5,.6,.65))),0.);' +
+        'float v=smoothstep(.25,.9,h)*.6+pow(l,6.)*.25*smoothstep(.3,.8,h);' +
+        'v*=mix(.25,1.,smoothstep(0.,.95,uv.y));v*=(1.-smoothstep(.3,1.4,length(uv-.5)*1.7))*.4+.6;' +
+        'return mix(vec3(.02),vec3(.9,.88,.85),clamp(v,0.,1.));}' +
+        'vec3 silk(vec2 uv){vec2 p=(uv-.5)*vec2(r.x/r.y,1.)*vec2(2.2,3.4);' +
+        'float h=H(p),e=.03;vec2 g=vec2(H(p+vec2(e,0.))-h,H(p+vec2(0.,e))-h)/e;' +
+        'vec3 n=normalize(vec3(-g*.5,1.));float l=max(dot(n,normalize(vec3(-.4,.7,.6))),0.);' +
+        'float cy=.36+.15*sin(uv.x*2.6+t*.18+1.)+.06*(h-.5);float d=uv.y-cy;' +
+        'float crest=exp(-d*d*1100.);float body=(1.-smoothstep(-.03,.03,d))*exp(-max(-d,0.)*7.);' +
+        'float v=body*(.2+.55*pow(l,2.))+crest*(.45+.9*pow(l,3.))+exp(-d*d*8.)*.04;' +
+        'v*=.35+.65*(1.-smoothstep(0.,1.1,uv.x));v*=smoothstep(0.,.12,uv.y);' +
+        'return vec3(.93,.93,.94)*clamp(v,0.,1.);}' +
+        'void main(){vec2 uv=gl_FragCoord.xy/r;float m=s.w;vec3 c=vec3(0.);if(m<.99)c+=smk(uv)*(1.-m);if(m>.01)c+=silk(uv)*m;' +
+        'vec3 lc=mix(vec3(.84,.82,.78),vec3(.99,.985,.97),clamp(c.r*1.15+.14,0.,1.));' +
+        'gl_FragColor=vec4(mix(c,lc,uLight),1.);}';
+      const sh = (type, src) => {
+        const o = gl.createShader(type);
+        gl.shaderSource(o, src);
+        gl.compileShader(o);
+        return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null;
+      };
+      const v = sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+      const f = sh(gl.FRAGMENT_SHADER, fs);
+      if (!v || !f) return;
+      const pg = gl.createProgram();
+      gl.attachShader(pg, v);
+      gl.attachShader(pg, f);
+      gl.linkProgram(pg);
+      if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return;
+      gl.useProgram(pg);
+      const b = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(pg, 'a');
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      const U = {
+        r: gl.getUniformLocation(pg, 'r'),
+        t: gl.getUniformLocation(pg, 't'),
+        s: gl.getUniformLocation(pg, 's'),
+        uLight: gl.getUniformLocation(pg, 'uLight'),
+      };
+      const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+      const t0 = performance.now();
+      let last = 0;
+      const size = () => {
+        cv.width = Math.max(2, (innerWidth * 0.5) | 0);
+        cv.height = Math.max(2, (innerHeight * 0.5) | 0);
+        gl.viewport(0, 0, cv.width, cv.height);
+      };
+      const frame = (now) => {
+        requestAnimationFrame(frame);
+        if (document.hidden || now - last < 33) return;
+        last = now;
+        for (let i = 0; i < 4; i++) cur[i] += (tgt[i] - cur[i]) * 0.05;
+        lightCur += (lightTgt - lightCur) * 0.14;
+        if (Math.abs(lightTgt - lightCur) < 0.002) lightCur = lightTgt;
+        gl.uniform2f(U.r, cv.width, cv.height);
+        gl.uniform1f(U.t, calm ? 0 : (now - t0) / 1000);
+        gl.uniform4f(U.s, cur[0], cur[1], cur[2], cur[3]);
+        gl.uniform1f(U.uLight, lightCur);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+      size();
+      addEventListener('resize', size);
       requestAnimationFrame(frame);
-      if (document.hidden || now - last < 33) return;
-      last = now;
-      for (let i = 0; i < 4; i++) cur[i] += (tgt[i] - cur[i]) * 0.05;
-      gl.uniform2f(U.r, cv.width, cv.height);
-      gl.uniform1f(U.t, calm ? 0 : (now - t0) / 1000);
-      gl.uniform4f(U.s, cur[0], cur[1], cur[2], cur[3]);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    size();
-    addEventListener('resize', size);
-    requestAnimationFrame(frame);
+    ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach((ev) => window.addEventListener(ev, bootGl, { passive: true, once: true, capture: true }));
+    window.addEventListener('load', () => {
+      const go = () => setTimeout(bootGl, 1400);
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2200 });
+      else go();
+    }, { once: true });
   },
 
   buildDock() {
@@ -2255,6 +2282,9 @@ const App = {
     $('[data-dev="motion"]').setAttribute('aria-checked', String(Store.prefs.motion !== false));
     $('[data-dev="dockTop"]').setAttribute('aria-checked', String(Store.prefs.dock === 'top'));
     $('[data-dev="persistAuth"]').setAttribute('aria-checked', String(!!Store.cfg.persistAuth));
+    const tc = $('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', theme === 'light' ? '#eeece7' : '#050505');
+    if (window.KB && window.KB.setTheme) window.KB.setTheme(theme === 'light');
     this.moveThumbs();
   },
 

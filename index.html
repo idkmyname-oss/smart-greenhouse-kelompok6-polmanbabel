@@ -10,8 +10,9 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23f1efeb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='28' height='28' rx='7' fill='%23050505' stroke='none'/%3E%3Cpath d='M14 4 5 11v13h18V11L14 4Z'/%3E%3Cpath d='M14 24V13M14 16c0-3 2.2-4.5 4.5-4.5 0 3-1.5 4.5-4.5 4.5Z'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261208k2">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=optional" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=optional"></noscript>
+<link rel="stylesheet" href="styles.css?v=20261208k3">
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('gh.prefs')||'{}');var t=p.theme||'dark';var r=matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.theme=t;document.documentElement.dataset.motion=(p.motion===false||r)?'off':'on';document.documentElement.dataset.dock=p.dock||'bottom';document.documentElement.dataset.quality=p.quality||'high';}catch(e){}})()
 </script>
@@ -22,7 +23,7 @@
   }
 }
 </script>
-<script type="module" src="app.js?v=20261208k2"></script>
+<script type="module" src="app.js?v=20261208k3"></script>
 </head>
 <body data-s="0">
 <div class="smoke" aria-hidden="true"><canvas id="gl"></canvas></div>
@@ -58,8 +59,8 @@
   <div class="dock-drawer frost" id="dockDrawer" aria-hidden="true"></div>
   <div class="dock-row">
     <div class="bar" id="bar" role="tablist" aria-label="Halaman utama">
-      <i class="bg" aria-hidden="true"></i>
-      <div class="lens" id="lens" aria-hidden="true"><div class="g"><i class="base"></i><i class="clear"></i></div></div>
+      <i class="bg" role="presentation" aria-hidden="true"></i>
+      <div class="lens" id="lens" role="presentation" aria-hidden="true"><div class="g"><i class="base"></i><i class="clear"></i></div></div>
     </div>
     <button class="dock-expand" id="dockExpand" type="button" aria-expanded="false" aria-label="Tampilkan semua halaman" title="Semua halaman">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>
