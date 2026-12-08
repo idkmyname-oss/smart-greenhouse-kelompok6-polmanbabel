@@ -343,6 +343,13 @@ svg {
   transition: opacity 0.36s var(--ease), transform 0.42s var(--ease), visibility 0s;
 }
 
+.view-page.initial-paint {
+  transition: none !important;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
 [data-dock="top"] .view-page {
   padding-top: calc(env(safe-area-inset-top, 0px) + 138px);
   padding-bottom: 56px;

@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=optional" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=optional"></noscript>
-<link rel="stylesheet" href="styles.css?v=20261208k3">
+<link rel="stylesheet" href="styles.css?v=20261208k4">
 <script>
 (function(){try{var p=JSON.parse(localStorage.getItem('gh.prefs')||'{}');var t=p.theme||'dark';var r=matchMedia('(prefers-reduced-motion: reduce)').matches;document.documentElement.dataset.theme=t;document.documentElement.dataset.motion=(p.motion===false||r)?'off':'on';document.documentElement.dataset.dock=p.dock||'bottom';document.documentElement.dataset.quality=p.quality||'high';}catch(e){}})()
 </script>
@@ -23,7 +23,7 @@
   }
 }
 </script>
-<script type="module" src="app.js?v=20261208k3"></script>
+<script type="module" src="app.js?v=20261208k4"></script>
 </head>
 <body data-s="0">
 <div class="smoke" aria-hidden="true"><canvas id="gl"></canvas></div>
@@ -50,7 +50,36 @@
 
 <div class="swipe-hint" id="swipeHint" aria-hidden="true"></div>
 
-<main id="stageRoot" class="stage-root" aria-live="polite"></main>
+<main id="stageRoot" class="stage-root" aria-live="polite">
+  <section class="view-page active initial-paint" id="v-overview-boot">
+    <div class="page-inner">
+      <div class="kb-dash">
+        <div class="chip-status frost">
+          <i aria-hidden="true"></i>
+          <span>ESP32-C3: OFFLINE</span>
+          <span class="chip-sep" aria-hidden="true">·</span>
+          <span>MODE: AUTO</span>
+          <span class="chip-sep" aria-hidden="true">·</span>
+          <span>SYNC: —</span>
+        </div>
+        <h1 class="dh">Perangkat Offline</h1>
+        <p class="lead-copy">Colokkan ESP32-C3 untuk mulai memantau dan mengendalikan greenhouse.</p>
+        <div class="bt">
+          <a class="ob frost" href="#ctrlSection">Kontrol Perangkat</a>
+          <button class="ob ob-solid" type="button" data-go="circuit">Aliran Listrik 3D</button>
+        </div>
+        <div class="stats-wrap">
+          <div class="stats frost">
+            <button class="st" type="button" data-go="temperature"><span class="lb">Suhu Udara</span><b>—°C</b><small>DHT22 · GPIO3</small></button>
+            <button class="st" type="button" data-go="soil"><span class="lb">Kelembapan Tanah</span><b>—</b><small>Capacitive · GPIO0</small></button>
+            <button class="st" type="button" data-go="water"><span class="lb">Tinggi Air Tangki</span><b>—</b><small>HC-SR04 · GPIO4/5</small></button>
+            <button class="st" type="button" data-go="lighting"><span class="lb">Intensitas Cahaya</span><b>—</b><small>LDR AO · GPIO1</small></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 
 <div class="edge edge-t" aria-hidden="true"></div>
 <div class="edge edge-b" aria-hidden="true"></div>

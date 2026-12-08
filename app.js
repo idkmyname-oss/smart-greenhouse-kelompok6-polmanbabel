@@ -1,4 +1,4 @@
-import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261208k3';
+import { SERIES_META, drawLineChart, drawDeviceActivityChart, DiagramController } from './visuals.js?v=20261208k4';
 
 const SceneManager = (() => {
   let mod = null;
@@ -11,7 +11,7 @@ const SceneManager = (() => {
   const ensureLoaded = () => {
     if (mod) return Promise.resolve(mod);
     if (!loading) {
-      loading = import('./three-scenes.js?v=20261208k3').then((m) => {
+      loading = import('./three-scenes.js?v=20261208k4').then((m) => {
         mod = m.SceneManager;
         mod.setData(stateData);
         if (pendingMain && pendingMain.container?.isConnected) {
@@ -1647,10 +1647,10 @@ const App = {
       addEventListener('resize', size);
       requestAnimationFrame(frame);
     };
-    ['pointerdown', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach((ev) => window.addEventListener(ev, bootGl, { passive: true, once: true, capture: true }));
+    ['pointerdown', 'pointermove', 'touchstart', 'keydown', 'scroll', 'wheel'].forEach((ev) => window.addEventListener(ev, bootGl, { passive: true, once: true, capture: true }));
     window.addEventListener('load', () => {
-      const go = () => setTimeout(bootGl, 1400);
-      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2200 });
+      const go = () => setTimeout(bootGl, 4200);
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 5000 });
       else go();
     }, { once: true });
   },
@@ -1884,7 +1884,11 @@ const App = {
       SceneManager.wake();
     }
 
-    $$('.view-page').forEach((s) => s.classList.toggle('active', s.id === 'v-' + route.id));
+    $$('.view-page').forEach((s) => {
+      const on = s.id === 'v-' + route.id;
+      s.classList.toggle('active', on);
+      s.classList.toggle('initial-paint', isInitial && on);
+    });
     $$('#leftNav button').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
     $$('#dockDrawer .drawer-btn').forEach((b) => b.classList.toggle('on', b.dataset.go === route.id));
     if (this.syncSpringLens) this.syncSpringLens(route.id);
